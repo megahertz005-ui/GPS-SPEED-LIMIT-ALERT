@@ -1,0 +1,451 @@
+​<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GPS Speed Limit Alert</title>
+<style>
+:root {
+--bg: #0b0f19;
+--card: #131a2a;
+--border: #24304a;
+--text: #f1f5f9;
+--muted: #94a3b8;
+--ok: #22c55e;
+--warn: #f59e0b;
+--danger: #ef4444;
+--accent: #38bdf8;
+}
+​{
+box-sizing: border-box; margins: 0; padding: 0;
+}
+body {
+font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+background: var(--bg);
+color: var(--text);
+min-height: 100vh;
+display: flex;
+align-items: center;
+jutify-content: center;
+padding: 16px;
+transition: background 0.25s ease;
+}
+body.over-limit {
+animation: pulseRed 0.9s infinite alternate;
+}
+@keyframes pulseRed {
+from { background: #1f0a0f; }
+to { background: #3b0d16; }
+}
+.app {
+​width: 100%;
+max-width: 440px;
+background: var(--card);
+border: 1px solid var(--border);
+border-radius: 20px;
+padding: 20px;
+box-shadow: 0 20px 50px rgba(0,0, 0, 0.45);
+position: relative;
+z-index: 2;
+}
+.warning-overlay {
+position: fixed;
+inset: 0;
+pointer-events: none;
+border: 8px solid transparent;
+transition: border-color 0.2s, box-shadow 0.2s;
+z-index: 1;
+}
+body.over-limit .warning-overlay {
+border-color: var(--danger);
+box-shadow: inset 0 0 80px rgba(239, 68, 68, 0.55);
+}
+.header {
+display: flex;
+justify-content: space-between;
+margin-bottom: 18px;
+}
+.header h1 {
+font-size: 1.1rem;
+font-weight: 700;
+letter-spacing: 0.2px;
+}
+.badge {
+font-size: 0.75rem;
+padding: 4px 10px;
+border-radius: 999px;
+background: rgba(56, 189, 248, 0.15);
+color: var(--accent);
+border: 1px solid rgba(56, 189, 248, 0.35);
+}
+.display {
+display: grid;
+grid-template-columns: 1fr auto;
+gap: 16px;
+align-items: center;
+background: #0d1322;
+border: 1px solid var(--border);
+border-radius: 16px;
+padding: 20px;
+margin-bottom: 16px;
+}
+.speed-value {
+font-size: 4rem;
+font-weight: 800;
+line-height: 1;
+font-variant-numeric: tabular-nums;
+color: var(--ok);
+transition: color 0.2s;
+}
+body.near-limit .speed-value {
+color: var(--warn);
+}
+body.over-limit .speed-value {
+color: var(--danger);
+}
+.speed-unit {
+font-size: 0.9rem;
+color: var(--muted);
+margin-top: 6px;
+font-weight: 600;
+}
+.limit-sign {
+width: 82px;
+height: 82px;
+border-radius: 50%;
+background: #fff;
+color: #111827;
+border: 7px solid var(--danger);
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+font-weight: 800;
+box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.limit-sign .num {
+font-size: 1.7rem;
+line-height: 1;
+}
+.limit-sign .lbl {
+font-size: 0.55rem;
+letter-spacing: 0.5px;
+​margin-top: 2px;
+}
+.alert-banner {
+text-align: center;
+padding: 10px 12px;
+border-radius: 12px;
+font-weight: 700;
+font-size: 0.9rem;
+margin-bottom: 16px;
+background: rgba(34, 197, 94, 0.14);
+color: var(--ok);
+border: 1px solid rgba(34, 197, 94, 0.3);
+}
+body.near-limit .alert-banner {
+background: rgba(245, 158, 11, 0.16);
+color: var(--warn);
+border-color: rgba(245, 158, 11, 0.35);
+}
+body.over-limit .alert-banner {
+background: rgba(239, 68, 68, 0.22);
+color: #fecaca;
+border-color: var(--danger);
+}
+.section {
+margin-bottom: 16px;
+}
+.section-label {
+display: flex;
+justify-content: space-between;
+font-size: 0.8rem;
+color: var(--muted);
+margin-bottom: 8px;
+font-weight: 600;
+}
+input[type="range"] {
+width: 100%;
+accent-color: var(--accent);
+cursor: pointer;
+}
+.presets {
+display: grid;
+grid-temp-plate-columns: repeat(4, 1fr);
+gap: 8px;
+}
+button {
+font-
+font-family: inherit;
+font-size: 0.85rem;
+font-weight: 600;
+color: var(--text);
+background: #1b2438;
+border: 1px solid var(--border);
+border-radius: 10px;
+padding: 10px 8px;
+cursor: pointer;
+transition: transform 0.08s, background 0.15s, border-color 0.15s;
+}
+button:active {
+transform: scale(0.97);
+}
+button.active {
+background: rgba(56, 189, 248, 0.2);
+border-color: var(--accent);
+color: var(--accent);
+}
+.controls {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 10px;
+margin-bottom: 12px;
+}
+.btn-primary.active {
+background: rgba(34, 197, 94, 0.2);
+border-color: var(--ok);
+color: var(--ok);
+}
+.btn-danger.active {
+background: rgba(239, 68, 68, 0.2);
+border-color: var(--danger);
+color: #fca5a5;
+}
+.footer-note {
+font-size: 0.72rem;
+color: var(--muted);
+text-align: center;
+line-height: 1.4;
+}
+</style>
+</head>
+<body>
+<div class="warning-overlay"></div>
+<main class="app">
+<div class="header">
+<h1>GPS Speed Limit Alert</h1>
+<span class="badge" id="modeBadge">MANUAL</span>
+</div>
+<section class="display">
+<div>
+<div class="speed-value" id="speedValue">0</div>
+<div class="speed-unit" id="speedUnit">km/h</div>
+</div>
+<div class="limit-sign" aria-label="Speed Limit">
+<span class="num" id="limitValue">60</span>
+<span class="lbl">LIMIT</span>
+</div>
+</section>
+<div class="alert-banner" id="alertBanner">SAFE SPEED — Within Limit</div>
+<section class="section">
+<div class="section-label">
+<span>Live Speed Slider</span>
+<span id="sliderReadout">0 / 180 km/h</span>
+</div>
+<input id="speedSlider" type="range" min="0" max="180" value="0" />
+</section>
+<section class="section">
+<div class="section-label"><span>Speed Limit Presets</span></div>
+<div class="presets" id="presetGroup">
+<button data-limit="40">40</button>
+<button data-limit="60" class="active">60</button>
+<button data-limit="80">80</button>
+<button data-limit="120">120</button>
+</div>
+</section>
+<section class="controls">
+<button id="autoDriveBtn" class="btn-primary">Start Auto-Drive</button>
+<button id="audioBtn" class="active">Audio Alert: ON</button>
+<button id="gpsBtn">Live GPS: OFF</button>
+<button id="unitBtn">Unit: km/h</button>
+</section>
+<p class="footer-note" id="gpsStatus">
+Ready. Use the slider, Auto-Drive simulation, or enable Live GPS (requires HTTPS and location permission).
+</p>
+</main>
+<script>
+const state = {
+speedKmh: 0,
+limitKmh: 60,
+unit: "km/h",
+audioEnabled: true,
+autoDrive: false,
+autoTimer: null,
+autoDir: 1,
+gpsWatchId: null,
+lastBeepAt: 0,
+audioCtx: null
+};
+​const el = {
+speedValue: document.getElementById("speedValue"),
+speedUnit: document.getElementById("speedUnit"),
+limitValue: document.getElementById("limitValue"),
+alertBanner: document.getElementById("alertBanner"),
+speedSlider: document.getElementById("speedSlider"),
+sliderReadout: document.getElementById("sliderReadout"),
+presetGroup: document.getElementById("presetGroup"),
+autoDriveBtn: document.getElementById("autoDriveBtn"),
+audioBtn: document.getElementById("audioBtn"),
+gpsBtn: document.getElementById("gpsBtn"),
+unitBtn: document.getElementById("unitBtn"),
+modeBadge: document.getElementById("modeBadge"),
+gpsStatus: document.getElementById("gpsStatus")
+};
+​function convert(kmh) {
+return state.unit === "mph" ? Math.round(kmh * 0.621371) : Math.round(kmh);
+}
+​function ensureAudioContext() {
+if (!state.audioCtx) {
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+if (AudioCtx) state.audioCtx = new AudioCtx();
+}
+if (state.audioCtx && state.audioCtx.state === "suspended") {
+state.audioCtx.resume();
+}
+}
+​function playWarningBeep() {
+if (!state.audioEnabled) return;
+const now = Date.now();
+if (now - state.lastBeepAt < 900) return;
+state.lastBeepAt = now;
+ensureAudioContext();
+if (!state.audioCtx) return;
+const osc = state.audioCtx.createOscillator();
+const gain = state.audioCtx.createGain();
+osc.type = "triangle";
+osc.frequency.setValueAtTime(880, state.audioCtx.currentTime);
+osc.frequency.exponentialRampToValueAtTime(660, state.audioCtx.currentTime + 0.18);
+gain.gain.setValueAtTime(0.001, state.audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.25, state.audioCtx.currentTime + 0.02);
+gain.gain.exponentialRampToValueAtTime(0.001, state.audioCtx.currentTime + 0.22);
+osc.connect(gain);
+gain.connect(state.audioCtx.destination);
+osc.start();
+osc.stop(state.audioCtx.currentTime + 0.23);
+}
+​function render() {
+const displaySpeed = convert(state.speedKmh);
+const displayLimit = convert(state.limitKmh);
+const maxDisplay = convert(180);
+const diff = state.speedKmh - state.limitKmh;
+​el.speedValue.textContent = displaySpeed;
+el.speedUnit.textContent = state.unit;
+el.limitValue.textContent = displayLimit;
+el.speedSlider.value = Math.round(state.speedKmh);
+el.sliderReadout.textContent = displaySpeed + " / " + maxDisplay + " " + state.unit;
+​document.body.classList.remove("near-limit", "over-limit");
+​if (diff > 0) {
+document.body.classList.add("over-limit");
+el.alertBanner.textContent = "OVER LIMIT by +" + convert(diff) + " " + state.unit + " — Slow down!";
+playWarningBeep();
+} else if (diff >= -5) {
+document.body.classList.add("near-limit");
+el.alertBanner.textContent = "CAUTION — Approaching speed limit";
+} else {
+el.alertBanner.textContent = "SAFE SPEED — Within Limit";
+}
+}
+​el.speedSlider.addEventListener("input", (e) => {
+stopAutoDrive();
+state.speedKmh = Number(e.target.value);
+el.modeBadge.textContent = "MANUAL";
+render();
+});
+​el.presetGroup.addEventListener("click", (e) => {
+const btn = e.target.closest("button[data-limit]");
+if (!btn) return;
+state.limitKmh = Number(btn.dataset.limit);
+[...el.presetGroup.querySelectorAll("button")].forEach((b) =>
+b.classList.toggle("active", b === btn)
+);
+render();
+});
+​function stopAutoDrive() {
+if (state.autoTimer) {
+clearInterval(state.autoTimer);
+state.autoTimer = null;
+}
+state.autoDrive = false;
+el.autoDriveBtn.textContent = "Start Auto-Drive";
+el.autoDriveBtn.classList.remove("active");
+}
+​function toggleAutoDrive() {
+if (state.autoDrive) {
+stopAutoDrive();
+el.modeBadge.textContent = "MANUAL";
+return;
+}
+stopGps();
+ensureAudioContext();
+state.autoDrive = true;
+el.autoDriveBtn.textContent = "Stop Auto-Drive";
+el.autoDriveBtn.classList.add("active");
+el.modeBadge.textContent = "AUTO-DRIVE";
+el.gpsStatus.textContent = "Simulating live driving speed changes...";
+state.autoTimer = setInterval(() => {
+const step = 2 + Math.random() * 4;
+state.speedKmh += step * state.autoDir;
+if (state.speedKmh >= state.limitKmh + 28) state.autoDir = -1;
+if (state.speedKmh <= 10) state.autoDir = 1;
+state.speedKmh = Math.max(0, Math.min(180, state.speedKmh));
+render();
+}, 250);
+}
+​function stopGps() {
+if (state.gpsWatchId !== null && navigator.geolocation) {
+navigator.geolocation.clearWatch(state.gpsWatchId);
+state.gpsWatchId = null;
+}
+el.gpsBtn.textContent = "Live GPS: OFF";
+el.gpsBtn.classList.remove("active");
+}
+​function toggleGps() {
+if (state.gpsWatchId !== null) {
+stopGps();
+el.modeBadge.textContent = "MANUAL";
+el.gpsStatus.textContent = "Live GPS stopped.";
+return;
+}
+if (!navigator.geolocation) {
+el.gpsStatus.textContent = "Geolocation is not supported by this browser.";
+return;
+}
+stopAutoDrive();
+ensureAudioContext();
+el.gpsBtn.textContent = "Live GPS: ON";
+el.gpsBtn.classList.add("active");
+el.modeBadge.textContent = "LIVE GPS";
+el.gpsStatus.textContent = "Waiting for GPS signal...";
+state.gpsWatchId = navigator.geolocation.watchPosition(
+(pos) => {
+const mps = pos.coords.speed;
+state.speedKmh = typeof mps === "number" && mps >= 0 ? mps * 3.6 : 0;
+const acc = Math.round(pos.coords.accuracy || 0);
+el.gpsStatus.textContent = "GPS active (accuracy ~" + acc + "m).";
+render();
+},
+(err) => {
+el.gpsStatus.textContent = "GPS error: " + err.message;
+stopGps();
+el.modeBadge.textContent = "MANUAL";
+},
+{ enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
+);
+}
+​el.autoDriveBtn.addEventListener("click", toggleAutoDrive);
+​el.audioBtn.addEventListener("click", () => {
+state.audioEnabled = !state.audioEnabled;
+if (state.audioEnabled) ensureAudioContext();
+el.audioBtn.textContent = "Audio Alert: " + (state.audioEnabled ? "ON" : "OFF");
+el.audioBtn.classList.toggle("active", state.audioEnabled);
+});
+​el.gpsBtn.addEventListener("click", toggleGps);
+​el.unitBtn.addEventListener("click", () => {
+state.unit = state.unit === "km/h" ? "mph" : "km/h";
+el.unitBtn.textContent = "Unit: " + state.unit;
+render();
+});
+​render();
+</script>
+</body>
+</html>
